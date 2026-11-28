@@ -4,8 +4,13 @@ const fs = require('fs');
 
 // Ensure log directory exists
 const logDirectory = path.join(__dirname, '../../logs');
-if (!fs.existsSync(logDirectory)) {
-  fs.mkdirSync(logDirectory, { recursive: true });
+try {
+  if (!fs.existsSync(logDirectory)) {
+    fs.mkdirSync(logDirectory, { recursive: true });
+  }
+} catch (e) {
+  // Render lo logs folder create cheyyalemu - file logs vaddu, console chalu
+  console.log('Could not create logs folder, using console only');
 }
 
 const logFormat = winston.format.combine(
