@@ -2,14 +2,15 @@ const winston = require('winston');
 const path = require('path');
 const fs = require('fs');
 
-// Ensure log directory exists
 const logDirectory = path.join(__dirname, '../../logs');
+let canWriteLogs = false;
+
 try {
   if (!fs.existsSync(logDirectory)) {
     fs.mkdirSync(logDirectory, { recursive: true });
   }
+  canWriteLogs = true;
 } catch (e) {
-  // Render lo logs folder create cheyyalemu - file logs vaddu, console chalu
   console.log('Could not create logs folder, using console only');
 }
 
@@ -22,39 +23,39 @@ const logFormat = winston.format.combine(
   })
 );
 
-const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
-  format: logFormat,
-  transports: [
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-        winston.format.printf(({ level, message, timestamp, stack }) => {
-          return `${timestamp} ${level}: ${stack || message}`;
-        })
-      ),
-    }),
+const transports = [
+  new winston.transports.Console({
+    format: winston.format.combine(
+      winston.format.colorize(),
+      winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+      winston.format.printf(({ level, message, timestamp, stack }) => {
+        return `${timestamp} ${level}: ${stack || message}`;
+      })
+    )
+  })
+];
+
+// File lo appudu matrame rayu - folder create ayithe
+if (canWriteLogs) {
+  transports.push(
     new winston.transports.File({
       filename: path.join(logDirectory, 'error.log'),
       level: 'error',
-      maxsize: 5 * 1024 * 1024, // 5MB
+      maxsize: 5 * 1024 * 1024,
       maxFiles: 5,
     }),
     new winston.transports.File({
       filename: path.join(logDirectory, 'combined.log'),
-      maxsize: 10 * 1024 * 1024, // 10MB
+      maxsize: 5 * 1024 * 1024,
       maxFiles: 5,
-    }),
-  ],
-  exitOnError: false,
-});
+    })
+  );
+}
 
-// Stream adapter for Morgan HTTP logger
-logger.stream = {
-  write: (message) => {
-    logger.http(message.trim());
-  },
-};
+const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
+  format: logFormat,
+  transports: transports,
+});
 
 module.exports = logger;
